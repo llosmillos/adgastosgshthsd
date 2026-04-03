@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Control de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Panel separado</p>
+        <h1>Admin de gastos</h1>
+        <p>Agrega varios registros en borrador, edita, elimina y guarda todo en un solo toque hacia el repo público.</p>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="load-expenses" class="btn ghost">Cargar desde GitHub</button>
+        <button type="button" id="save-all" class="btn primary">Guardar todo en GitHub</button>
+      </div>
+    </header>
+
+    <section class="grid-main">
+      <aside class="panel sticky-panel">
+        <div class="panel-title-row">
+          <div>
+            <p class="section-kicker">Conexión</p>
+            <h2>Configurar repositorio</h2>
+          </div>
+        </div>
+
+        <div class="form-grid one-col compact-grid">
+          <label>
+            <span>Owner</span>
+            <input id="gh-owner" type="text" placeholder="Tu usuario u organización">
+          </label>
+          <label>
+            <span>Repositorio público</span>
+            <input id="gh-repo" type="text" placeholder="ControlGastos-main">
+          </label>
+          <label>
+            <span>Rama</span>
+            <input id="gh-branch" type="text" value="main">
+          </label>
+          <label>
+            <span>Token GitHub</span>
+            <input id="gh-token" type="password" placeholder="Fine-grained PAT con Contents: Read and Write">
+          </label>
+          <label class="checkbox-row">
+            <input id="remember-config" type="checkbox">
+            <span>Recordar owner / repo / rama (nunca el token)</span>
+          </label>
+        </div>
+
+        <div id="status-box" class="status-box hidden"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span>Total cargados</span>
+            <strong id="record-count">0</strong>
+          </div>
+          <div class="stat-box warning">
+            <span>Estado</span>
+            <strong id="pending-count">Sin cambios pendientes</strong>
+          </div>
+        </div>
+
+        <div class="quick-help">
+          <h3>Regla rápida</h3>
+          <p>Puedes guardar un registro detallado con <strong>cantidad + costo unitario</strong>, o un registro rápido con <strong>solo descripción + total</strong>. La imagen de factura es opcional pero se soporta.</p>
+        </div>
+      </aside>
+
+      <main class="content-stack">
+        <section class="panel">
+          <div class="panel-title-row compact-bottom">
+            <div>
+              <p class="section-kicker">Editor</p>
+              <h2 id="editor-title">Nuevo gasto</h2>
+            </div>
+            <div class="editor-actions">
+              <button type="button" id="new-entry" class="btn ghost">Nuevo</button>
+              <button type="button" id="save-draft" class="btn secondary">Guardar en borrador</button>
+            </div>
+          </div>
+
+          <form id="expense-form" class="form-grid">
+            <input id="editing-uid" type="hidden">
+            <input id="editing-created-at" type="hidden">
+
+            <label>
+              <span>Tipo de gasto</span>
+              <select id="scope">
+                <option value="personal">Personal</option>
+                <option value="negocio">Negocios</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Nombre / tipo de compra</span>
+              <input id="title" type="text" placeholder="Ejemplo: Compra en Walmart">
+            </label>
+
+            <label>
+              <span>Fecha en que fue comprado *</span>
+              <input id="purchase-date" type="date">
+            </label>
+
+            <label>
+              <span>Descripción *</span>
+              <textarea id="description" rows="4" placeholder="Qué se compró, para qué, observaciones..."></textarea>
+            </label>
+
+            <label>
+              <span>Cantidad</span>
+              <input id="quantity" type="number" min="0" step="0.01" placeholder="Opcional">
+            </label>
+
+            <label>
+              <span>Costo unitario</span>
+              <input id="unit-cost" type="number" min="0" step="0.01" placeholder="Opcional">
+            </label>
+
+            <label>
+              <span>Total</span>
+              <input id="total" type="number" min="0" step="0.01" placeholder="Si no llenas cantidad/unitario, escribe el total aquí">
+            </label>
+
+            <label>
+              <span>Nota adicional</span>
+              <input id="notes" type="text" placeholder="Opcional">
+            </label>
+
+            <label class="full-span">
+              <span>Captura de factura o fotos</span>
+              <input id="images" type="file" accept="image/*" multiple>
+            </label>
+
+            <div class="preview-block full-span">
+              <div>
+                <h3>Imágenes actuales</h3>
+                <div id="existing-preview" class="preview-grid"></div>
+              </div>
+              <div>
+                <h3>Imágenes nuevas</h3>
+                <div id="new-preview" class="preview-grid"></div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title-row compact-bottom">
+            <div>
+              <p class="section-kicker">Borradores y cargados</p>
+              <h2>Lista de movimientos</h2>
+            </div>
+            <input id="search-records" class="search-inline" type="search" placeholder="Buscar por descripción, tienda o nota...">
+          </div>
+          <div id="records-list" class="records-list"></div>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <div class="session-lock hidden" id="session-lock" aria-hidden="true">
+    <div class="lock-card">
+      <h2>Sesión bloqueada por inactividad</h2>
+      <p>Pasaron más de 10 minutos sin actividad. Para continuar, vuelve a escribir el token GitHub.</p>
+      <input id="unlock-token" type="password" placeholder="Token GitHub">
+      <button id="unlock-session" class="btn primary" type="button">Desbloquear</button>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
